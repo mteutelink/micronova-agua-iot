@@ -25,7 +25,20 @@ class Stove {
         this.queue = operation.then(() => { }, () => { });
         return operation;
     }
-    refresh() { return this.serialize(() => this.read()); }
+    refresh() {
+    return this.serialize(async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await this.read();
+        } catch (error) {
+          const transient = error instanceof Error &&
+            /Stove request|HTTP (?:408|429|5\d\d)\b|fetch failed|timeout|timed out/i.test(error.message);
+          if (!transient || attempt >= 2) throw error;
+          await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 5000));
+        }
+      }
+    });
+  }
     async read() {
         if (!this.registers.size)
             await this.loadRegisters();
