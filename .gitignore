@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Local credentials
+.env
+.env.*
+!.env.example
+.envrc
+
+# Test output and logs
+coverage/
+.nyc_output/
+*.log
+*.tsbuildinfo
+*.tgz
+
+# macOS
+.DS_Store
+
+# Keep dist/ tracked: the Homey app installs the compiled library from GitHub.
