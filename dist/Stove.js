@@ -26,19 +26,21 @@ class Stove {
         return operation;
     }
     refresh() {
-    return this.serialize(async () => {
-      for (let attempt = 0; ; attempt++) {
-        try {
-          return await this.read();
-        } catch (error) {
-          const transient = error instanceof Error &&
-            /Stove request|HTTP (?:408|429|5\d\d)\b|fetch failed|timeout|timed out/i.test(error.message);
-          if (!transient || attempt >= 2) throw error;
-          await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 5000));
-        }
-      }
-    });
-  }
+        return this.serialize(async () => {
+            for (let attempt = 0;; attempt++) {
+                try {
+                    return await this.read();
+                }
+                catch (error) {
+                    const transient = error instanceof Error &&
+                        /Stove request|HTTP (?:408|429|5\d\d)\b|fetch failed|timeout|timed out/i.test(error.message);
+                    if (!transient || attempt >= 2)
+                        throw error;
+                    await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 5000));
+                }
+            }
+        });
+    }
     async read() {
         if (!this.registers.size)
             await this.loadRegisters();
@@ -144,8 +146,6 @@ class Stove {
             throw Error('Unsupported register encoding');
         if (key !== 'status_managed_get' && this.getValue(key) === value)
             return;
-        if (reg.eeprom !== false)
-            await this.client.reserve(String(this.info.id_device), 1);
         const result = await this.client.request('/deviceRequestWriting', { ...this.address(), Protocol: 'RWMSmaster',
             BitData: [8], Endianess: ['L'], Items: [reg.offset], Masks: [reg.mask], Values: [raw] });
         const answer = await this.client.job(result?.idRequest);

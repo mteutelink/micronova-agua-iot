@@ -1,17 +1,9 @@
 export type Id = string | number;
-export type Budget = {
-    day: string;
-    count: number;
-};
 export type Options = {
     email: string;
     password: string;
     appId: string;
     fetch?: typeof fetch;
-    writeBudgetStore?: {
-        get(id: string): Promise<Budget | undefined>;
-        set(id: string, budget: Budget): Promise<void>;
-    };
 };
 export type Info = {
     id_device: Id;

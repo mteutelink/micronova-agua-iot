@@ -123,7 +123,6 @@ export class Stove {
     const raw=evaluateFormula(reg.formula_inverse,value);
     if (!Number.isInteger(raw) || raw<0 || raw>255 || (raw & reg.mask)!==raw) throw Error('Unsupported register encoding');
     if (key!=='status_managed_get' && this.getValue(key)===value) return;
-    if (reg.eeprom!==false) await this.client.reserve(String(this.info.id_device),1);
     const result=await this.client.request('/deviceRequestWriting',{...this.address(),Protocol:'RWMSmaster',
       BitData:[8],Endianess:['L'],Items:[reg.offset],Masks:[reg.mask],Values:[raw]});
     const answer=await this.client.job(result?.idRequest);

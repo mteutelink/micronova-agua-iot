@@ -2,7 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {AguaClient,evaluateFormula} = require('./dist');
 
-function fixture({mapId=7,enabled=1,failWrite=false,limit=false}={}) {
+function fixture({mapId=7,enabled=1,failWrite=false}={}) {
   const calls=[];
   const register=(reg_key,offset,extra={}) => ({reg_key,offset,mask:255,reg_type:'GET',...extra});
   const devices=[{id_device:2,id_product:3,name:'Ilvar 7'}];
@@ -25,9 +25,7 @@ function fixture({mapId=7,enabled=1,failWrite=false,limit=false}={}) {
     assert.ok(Object.hasOwn(routes,endpoint));
     return Response.json(routes[endpoint]);
   };
-  const budget={day:new Date().toISOString().slice(0,10),count:20};
-  const client=new AguaClient({email:'test@example.invalid',password:'fake',appId:'client',fetch,
-    writeBudgetStore:limit?{get:async()=>budget,set:async()=>{}}:undefined});
+  const client=new AguaClient({email:'test@example.invalid',password:'fake',appId:'client',fetch});
   return {client,calls};
 }
 
@@ -58,13 +56,19 @@ test('validates range, step, access and inverse conversion',async()=>{
   await stove.setTargetTemperature(21.5);
   assert.deepEqual(calls.filter(c=>c.endpoint==='deviceRequestWriting').map(c=>c.body.Values),[[43]]);
 });
-test('blocks disabled writes and respects a persisted daily write limit',async()=>{
-  for(const [options,message] of [[{enabled:0},/disabled/],[{limit:true},/budget/]]) {
-    const {client,calls}=fixture(options);
-    const [stove]=await client.getDevices();
-    await assert.rejects(stove.setTargetTemperature(21.5),message);
-    assert.equal(calls.some(c=>c.endpoint==='deviceRequestWriting'),false);
-  }
+test('blocks disabled writes',async()=>{
+  const {client,calls}=fixture({enabled:0});
+  const [stove]=await client.getDevices();
+  await assert.rejects(stove.setTargetTemperature(21.5),/disabled/);
+  assert.equal(calls.some(c=>c.endpoint==='deviceRequestWriting'),false);
+});
+test('allows more than twenty writes to a stove',async()=>{
+  const {client,calls}=fixture();
+  const [stove]=await client.getDevices();
+  // Supply immediate simulated job results to avoid polling delays.
+  client.job=async id => id==='read' ? {Items:[1,2,3,4],Values:[43,44,1,0]} : {Cmd:1};
+  for(let i=0;i<21;i++) await stove.setTargetTemperature(20+i%2);
+  assert.equal(calls.filter(c=>c.endpoint==='deviceRequestWriting').length,21);
 });
 test('does not resubmit an ambiguous write',async()=>{
   const {client,calls}=fixture({failWrite:true});

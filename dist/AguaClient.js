@@ -11,8 +11,6 @@ class AguaClient {
     token;
     refreshToken;
     auth;
-    budgets = new Map();
-    budgetQueue = Promise.resolve();
     constructor(options) {
         if (!options.email || !options.password || !options.appId)
             throw Error('Email, password and appId are required');
@@ -112,20 +110,6 @@ class AguaClient {
             delay += 1000;
         }
         throw Error('Stove request timed out');
-    }
-    reserve(id, count) {
-        const operation = this.budgetQueue.then(async () => {
-            const day = new Date().toISOString().slice(0, 10);
-            const previous = this.budgets.get(id) ?? await this.options.writeBudgetStore?.get(id);
-            const used = previous?.day === day ? previous.count : 0;
-            if (used + count > 20)
-                throw Error('Daily EEPROM write budget reached');
-            const budget = { day, count: used + count };
-            await this.options.writeBudgetStore?.set(id, budget);
-            this.budgets.set(id, budget);
-        });
-        this.budgetQueue = operation.catch(() => { });
-        return operation;
     }
 }
 exports.AguaClient = AguaClient;

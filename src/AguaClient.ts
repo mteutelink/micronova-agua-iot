@@ -1,5 +1,5 @@
 import { Stove } from './Stove';
-import type { Budget, Id, Info, Options } from './types';
+import type { Id, Info, Options } from './types';
 
 class HttpError extends Error {
   status:number;
@@ -10,8 +10,6 @@ export class AguaClient {
   private token?:string;
   private refreshToken?:string;
   private auth?:Promise<void>;
-  private budgets = new Map<string,Budget>();
-  private budgetQueue = Promise.resolve();
   constructor(options:Options) {
     if (!options.email || !options.password || !options.appId) throw Error('Email, password and appId are required');
     this.options = options;
@@ -92,18 +90,5 @@ export class AguaClient {
       delay += 1000;
     }
     throw Error('Stove request timed out');
-  }
-  reserve(id:string,count:number) {
-    const operation = this.budgetQueue.then(async () => {
-      const day = new Date().toISOString().slice(0,10);
-      const previous = this.budgets.get(id) ?? await this.options.writeBudgetStore?.get(id);
-      const used = previous?.day === day ? previous.count : 0;
-      if (used+count > 20) throw Error('Daily EEPROM write budget reached');
-      const budget = {day,count:used+count};
-      await this.options.writeBudgetStore?.set(id,budget);
-      this.budgets.set(id,budget);
-    });
-    this.budgetQueue = operation.catch(() => {});
-    return operation;
   }
 }

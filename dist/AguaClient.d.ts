@@ -5,8 +5,6 @@ export declare class AguaClient {
     private token?;
     private refreshToken?;
     private auth?;
-    private budgets;
-    private budgetQueue;
     constructor(options: Options);
     private raw;
     private authenticate;
@@ -14,5 +12,4 @@ export declare class AguaClient {
     request(path: string, body?: object): Promise<any>;
     getDevices(): Promise<Stove[]>;
     job(id: Id): Promise<any>;
-    reserve(id: string, count: number): Promise<void>;
 }

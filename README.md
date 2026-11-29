@@ -16,7 +16,7 @@ for (const stove of await client.getDevices()) {
 }
 ```
 
-Each stove uses its own register map. `supports(key)` checks whether a register exists and `getEnabled(key)` checks whether it is currently enabled. The library exposes metadata, value descriptions and supported writes. Standard controls use `setOn`, `setTargetTemperature`, `setPower` and `setFan`. Writes honor the map's bounds and enable registers. Word, hexadecimal and big-endian writes are currently unsupported. The default budget is 20 EEPROM writes per stove per UTC day. Supply a `writeBudgetStore` with async `get(id)` and `set(id,budget)` methods to persist the budget across restarts.
+Each stove uses its own register map. `supports(key)` checks whether a register exists and `getEnabled(key)` checks whether it is currently enabled. The library exposes metadata, value descriptions and supported writes. Standard controls use `setOn`, `setTargetTemperature`, `setPower` and `setFan`. Writes honor the map's bounds and enable registers. Word, hexadecimal and big-endian writes are currently unsupported.
 
 The initial implementation has been tested against a simulated API. Actual Ilvar 7 register coverage still requires a hardware check.
 
