@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+runner="$root/node_modules/ts-node/dist/bin.js"
+compiler="$root/node_modules/typescript"
+
+if [ ! -f "$runner" ] || [ ! -f "$compiler/package.json" ]; then
+  printf '%s\n' 'Run npm install in the micronova-agua-iot repository first.' >&2
+  exit 1
+fi
+
+exec node "$runner" --project "$root/tsconfig.json" --compiler "$compiler" "$root/scripts/inspect.ts" "$@"

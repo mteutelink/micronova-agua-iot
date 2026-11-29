@@ -10,10 +10,13 @@
   },
   "scripts": {
     "test": "node --test",
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "inspect": "./scripts/inspect"
   },
   "types": "dist/index.d.ts",
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "ts-node": "10.9.2",
+    "@types/node": "22.15.3"
   }
 }

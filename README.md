@@ -24,4 +24,4 @@ Protocol reference: [Micronova Agua IoT for Home Assistant](https://github.com/v
 
 ## Test a connected stove
 
-Set `AGUA_EMAIL`, `AGUA_PASSWORD` and `AGUA_APP_ID` in your shell, then run `./scripts/inspect.ts` from the repository root with `ts-node` on your PATH. The script reads the TypeScript source directly.
+Set `AGUA_EMAIL`, `AGUA_PASSWORD` and `AGUA_APP_ID` in your shell, then run `npm install` followed by `./scripts/inspect` (or `npm run inspect`) from the repository root. The script reads the TypeScript source directly.
