@@ -76,12 +76,21 @@ export class AguaClient {
   async job(id:Id) {
     if (id == null || !String(id) || ['.','..'].includes(String(id))) throw Error('Missing or invalid request identifier');
     const deadline = Date.now() + 30000;
-    do {
+    let delay = 1000;
+    while (Date.now() + delay < deadline) {
+      await new Promise(resolve => setTimeout(resolve, delay));
       const result = await this.request('/deviceJobStatus/'+encodeURIComponent(String(id)));
-      if (result?.jobAnswerStatus === 'completed' && result.jobAnswerData) return result.jobAnswerData;
-      if (result?.jobAnswerStatus !== 'waiting') throw Error('Stove request failed');
-      await new Promise(resolve => setTimeout(resolve,1000));
-    } while (Date.now() < deadline);
+      const status = result?.jobAnswerStatus;
+      if (status === 'completed') {
+        if (result.jobAnswerData && typeof result.jobAnswerData === 'object') return result.jobAnswerData;
+        throw Error('Stove request completed without response data');
+      }
+      if (status !== 'waiting') {
+        const detail = typeof status === 'string' && /^[a-z0-9 _-]{1,48}$/i.test(status) ? status : 'missing or invalid';
+        throw Error('Stove request failed (job status: ' + detail + ')');
+      }
+      delay += 1000;
+    }
     throw Error('Stove request timed out');
   }
   reserve(id:string,count:number) {
