@@ -19,7 +19,12 @@ async function main(): Promise<void> {
       await stove.refresh();
       console.log(JSON.stringify({
         name: stove.info.name,
-        capabilities: stove.getCapabilities(),
+        capabilities: Object.fromEntries(
+          Object.entries(stove.getCapabilities()).map(([key, capability]) => [
+            key,
+            { ...capability, value: stove.getValue(key) },
+          ]),
+        ),
         roomTemperatureC: stove.getValue('temp_air_get'),
       }, null, 2));
     } catch (error) {
