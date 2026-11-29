@@ -1,6 +1,6 @@
 # micronova-agua-iot
 
-Standalone Node.js client for Nordic Fire 2.0 and the Micronova Agua IoT cloud. The compiled package runs on Node.js 18+. Rebuild from TypeScript on Node.js 24 with `node build.cjs`, then run `npm test`.
+Standalone Node.js client for Nordic Fire 2.0 and the Micronova Agua IoT cloud. The compiled package runs on Node.js 18+. Run `npm install` and `npm run build` to rebuild from TypeScript, then run `npm test`.
 
 ```js
 const {AguaClient} = require('micronova-agua-iot');
@@ -21,3 +21,7 @@ Each stove uses its own register map. `supports(key)` checks whether a register 
 The initial implementation has been tested against a simulated API. Actual Ilvar 7 register coverage still requires a hardware check.
 
 Protocol reference: [Micronova Agua IoT for Home Assistant](https://github.com/vincentwolsink/home_assistant_micronova_agua_iot).
+
+## Test a connected stove
+
+Set `AGUA_EMAIL`, `AGUA_PASSWORD` and `AGUA_APP_ID` in your shell, then run `./scripts/inspect.ts` from the repository root with `ts-node` on your PATH. The script reads the TypeScript source directly.

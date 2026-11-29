@@ -1,1 +1,19 @@
-{"name":"micronova-agua-iot","version":"0.1.0","main":"dist/index.js","files":["dist"],"engines":{"node":">=18"},"scripts":{"test":"node --test"}}
+{
+  "name": "micronova-agua-iot",
+  "version": "0.1.0",
+  "main": "dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.cjs"
+  },
+  "types": "dist/index.d.ts",
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

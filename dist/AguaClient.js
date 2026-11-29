@@ -1,0 +1,123 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AguaClient = void 0;
+const Stove_1 = require("./Stove");
+class HttpError extends Error {
+    status;
+    constructor(status) { super(`Agua IoT HTTP ${status}`); this.status = status; }
+}
+class AguaClient {
+    options;
+    token;
+    refreshToken;
+    auth;
+    budgets = new Map();
+    budgetQueue = Promise.resolve();
+    constructor(options) {
+        if (!options.email || !options.password || !options.appId)
+            throw Error('Email, password and appId are required');
+        this.options = options;
+    }
+    async raw(path, body, authorization, local = false) {
+        const response = await (this.options.fetch ?? fetch)(new URL(path, 'https://nordicfire.agua-iot.com'), {
+            method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(15000),
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', Origin: 'file://',
+                id_brand: '1', customer_code: '132678', ...(authorization ? { Authorization: authorization, local: String(local) } : {}) },
+            body: body ? JSON.stringify(body) : undefined
+        });
+        if (!response.ok)
+            throw new HttpError(response.status);
+        if (path === '/appSignup')
+            return;
+        return response.json();
+    }
+    async authenticate(expired) {
+        if (this.auth)
+            return this.auth;
+        if (this.token && this.token !== expired)
+            return;
+        const work = async () => {
+            let result;
+            if (this.refreshToken) {
+                try {
+                    result = await this.raw('/refreshToken', { refresh_token: this.refreshToken });
+                }
+                catch (error) {
+                    if (!(error instanceof HttpError) || ![400, 401, 403].includes(error.status))
+                        throw error;
+                }
+            }
+            if (!result?.token) {
+                const { appId, email, password } = this.options;
+                await this.raw('/appSignup', { phone_type: 'Android', phone_id: appId, phone_version: '1.0', language: 'en',
+                    id_app: appId, push_notification_token: appId, push_notification_active: false });
+                result = await this.raw('/userLogin', { email, password }, appId, true);
+                this.refreshToken = undefined;
+            }
+            if (typeof result?.token !== 'string' || !result.token)
+                throw Error('Cloud returned no access token');
+            this.token = result.token;
+            this.refreshToken = result.refresh_token ?? this.refreshToken;
+        };
+        this.auth = work().finally(() => { this.auth = undefined; });
+        return this.auth;
+    }
+    async login() { await this.authenticate(); }
+    async request(path, body) {
+        if (!/^\/(deviceList|deviceGetInfo|deviceGetRegistersMap|deviceGetBufferReading|deviceRequestWriting|deviceJobStatus\/[\w%.-]+)$/.test(path))
+            throw Error('Invalid device endpoint');
+        await this.authenticate();
+        const token = this.token;
+        try {
+            return await this.raw(path, body, token);
+        }
+        catch (error) {
+            if (!(error instanceof HttpError) || error.status !== 401)
+                throw error;
+            await this.authenticate(token);
+            return this.raw(path, body, this.token);
+        }
+    }
+    async getDevices() {
+        const result = await this.request('/deviceList', {});
+        if (!Array.isArray(result?.device))
+            throw Error('Invalid device list');
+        return Promise.all(result.device.map(async (device) => {
+            const { id_device, id_product } = device;
+            const info = await this.request('/deviceGetInfo', { id_device, id_product });
+            const id_registers_map = info?.device_info?.[0]?.id_registers_map;
+            if (id_registers_map == null)
+                throw Error('Device did not identify its register map');
+            return new Stove_1.Stove(this, { ...device, id_registers_map });
+        }));
+    }
+    async job(id) {
+        if (id == null || !String(id) || ['.', '..'].includes(String(id)))
+            throw Error('Missing or invalid request identifier');
+        const deadline = Date.now() + 30000;
+        do {
+            const result = await this.request('/deviceJobStatus/' + encodeURIComponent(String(id)));
+            if (result?.jobAnswerStatus === 'completed' && result.jobAnswerData)
+                return result.jobAnswerData;
+            if (result?.jobAnswerStatus !== 'waiting')
+                throw Error('Stove request failed');
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        } while (Date.now() < deadline);
+        throw Error('Stove request timed out');
+    }
+    reserve(id, count) {
+        const operation = this.budgetQueue.then(async () => {
+            const day = new Date().toISOString().slice(0, 10);
+            const previous = this.budgets.get(id) ?? await this.options.writeBudgetStore?.get(id);
+            const used = previous?.day === day ? previous.count : 0;
+            if (used + count > 20)
+                throw Error('Daily EEPROM write budget reached');
+            const budget = { day, count: used + count };
+            await this.options.writeBudgetStore?.set(id, budget);
+            this.budgets.set(id, budget);
+        });
+        this.budgetQueue = operation.catch(() => { });
+        return operation;
+    }
+}
+exports.AguaClient = AguaClient;

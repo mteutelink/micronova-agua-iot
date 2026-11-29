@@ -1,5 +1,8 @@
-const fs = require('node:fs');
-const {stripTypeScriptTypes} = require('node:module');
-const source = fs.readFileSync('src/index.ts','utf8').replace(/^export (class|function) /gm,'$1 ');
-fs.mkdirSync('dist',{recursive:true});
-fs.writeFileSync('dist/index.js',"'use strict';\n"+stripTypeScriptTypes(source)+"\nmodule.exports = {AguaClient, Stove, evaluateFormula};\n");
+const { spawnSync } = require('node:child_process');
+
+const result = spawnSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.json'], {
+  cwd: __dirname,
+  stdio: 'inherit',
+});
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;
