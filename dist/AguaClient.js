@@ -76,6 +76,33 @@ class AguaClient {
             return this.raw(path, body, this.token);
         }
     }
+    async getRegisters(info) {
+        const { id_device, id_product } = info;
+        const result = await this.request('/deviceGetRegistersMap', { id_device, id_product, last_update: '2018-06-03T08:59:54.043' });
+        const map = result?.device_registers_map?.registers_map?.find((item) => String(item.id) === String(info.id_registers_map));
+        if (!Array.isArray(map?.registers) || !map.registers.length)
+            throw Error('Matching register map not found');
+        return map.registers;
+    }
+    async bluetoothProfile(info) {
+        const { id_device, id_product, name } = info;
+        const result = await this.request('/deviceGetInfo', { id_device, id_product });
+        const details = result?.device_info?.[0];
+        const identity = String(details?.mac ?? '').replace(/[:-]/g, '').toUpperCase();
+        const security = String(details?.security_code ?? '');
+        if (!/^[0-9A-F]{12}$/.test(identity) || !security || details.id_registers_map == null)
+            throw Error('Bluetooth identity or credentials unavailable');
+        const device = { id_device, id_product, name, id_registers_map: details.id_registers_map };
+        return { info: device, identity, security, registers: await this.getRegisters(device) };
+    }
+    async readBuffer({ id_device, id_product }) {
+        const response = await this.request('/deviceGetBufferReading', { id_device, id_product, BufferId: 1 });
+        return this.job(response?.idRequest);
+    }
+    async writeRegisters({ id_device, id_product }, payload) {
+        const response = await this.request('/deviceRequestWriting', { id_device, id_product, ...payload });
+        return this.job(response?.idRequest);
+    }
     async getDevices() {
         const result = await this.request('/deviceList', {});
         if (!Array.isArray(result?.device))

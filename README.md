@@ -25,3 +25,7 @@ Protocol reference: [Micronova Agua IoT for Home Assistant](https://github.com/v
 ## Test a connected stove
 
 Set `AGUA_EMAIL`, `AGUA_PASSWORD` and `AGUA_APP_ID` in your shell, then run `npm install` followed by `./scripts/inspect` (or `npm run inspect`) from the repository root. The script reads the TypeScript source directly.
+
+## Local Bluetooth
+
+Use `client.bluetoothProfile(stove.info)` during initial cloud setup and persist the resulting profile privately. It contains the module identity, its security code and the register map. To run offline, construct `new Stove(new BluetoothTransport(profile, connect, sessionId), profile.info)`. Provide a random session UUID and a connection factory that returns a fresh `BluetoothLink` for the specified stove. The link exposes the Navel GATT tunnel through write, read, subscribe and close. See the [Micronova BLE protocol reference](https://github.com/vincentwolsink/home_assistant_micronova_agua_iot/blob/master/docs/BLUETOOTH.md).

@@ -1,13 +1,13 @@
 import type { AguaClient } from './AguaClient';
 import type { Info, Register } from './types';
+type StoveTransport = Pick<AguaClient, 'getRegisters' | 'readBuffer' | 'writeRegisters'>;
 export declare class Stove {
     readonly info: Info;
     private client;
     private registers;
     private values;
     private queue;
-    constructor(client: AguaClient, info: Info);
-    private address;
+    constructor(client: StoveTransport, info: Info);
     private loadRegisters;
     private serialize;
     refresh(): Promise<{
@@ -49,3 +49,4 @@ export declare class Stove {
     setOn(on: boolean): Promise<void>;
     private write;
 }
+export {};

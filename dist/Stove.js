@@ -9,13 +9,9 @@ class Stove {
     values = new Map();
     queue = Promise.resolve();
     constructor(client, info) { this.client = client; this.info = info; }
-    address() { return { id_device: this.info.id_device, id_product: this.info.id_product }; }
     async loadRegisters() {
-        const result = await this.client.request('/deviceGetRegistersMap', { ...this.address(), last_update: '2018-06-03T08:59:54.043' });
-        const map = result?.device_registers_map?.registers_map?.find((item) => String(item.id) === String(this.info.id_registers_map));
-        if (!Array.isArray(map?.registers) || !map.registers.length)
-            throw Error('Matching register map not found');
-        this.registers = new Map(map.registers.filter((r) => typeof r.reg_key === 'string' && Number.isInteger(r.mask) && Number.isInteger(r.offset))
+        const registers = await this.client.getRegisters(this.info);
+        this.registers = new Map(registers.filter((r) => typeof r.reg_key === 'string' && Number.isInteger(r.mask) && Number.isInteger(r.offset))
             .map((r) => [r.reg_key.toLowerCase(), r]));
         if (!this.registers.size)
             throw Error('Register map contains no valid registers');
@@ -44,8 +40,7 @@ class Stove {
     async read() {
         if (!this.registers.size)
             await this.loadRegisters();
-        const response = await this.client.request('/deviceGetBufferReading', { ...this.address(), BufferId: 1 });
-        const result = await this.client.job(response?.idRequest);
+        const result = await this.client.readBuffer(this.info);
         if (!Array.isArray(result.Items) || !Array.isArray(result.Values) || result.Items.length !== result.Values.length)
             throw Error('Invalid stove readings');
         const raw = new Map(result.Items.map((offset, i) => [Number(offset), result.Values[i]]));
@@ -146,9 +141,8 @@ class Stove {
             throw Error('Unsupported register encoding');
         if (key !== 'status_managed_get' && this.getValue(key) === value)
             return;
-        const result = await this.client.request('/deviceRequestWriting', { ...this.address(), Protocol: 'RWMSmaster',
+        const answer = await this.client.writeRegisters(this.info, { Protocol: 'RWMSmaster',
             BitData: [8], Endianess: ['L'], Items: [reg.offset], Masks: [reg.mask], Values: [raw] });
-        const answer = await this.client.job(result?.idRequest);
         if (!Object.hasOwn(answer, 'Cmd'))
             throw Error('Stove did not acknowledge the write');
     }

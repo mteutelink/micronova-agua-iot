@@ -2,19 +2,18 @@ import type { AguaClient } from './AguaClient';
 import { evaluateFormula } from './formula';
 import type { Id, Info, Register } from './types';
 
+type StoveTransport = Pick<AguaClient,'getRegisters'|'readBuffer'|'writeRegisters'>;
+
 export class Stove {
   readonly info:Info;
-  private client:AguaClient;
+  private client:StoveTransport;
   private registers = new Map<string,Register>();
   private values = new Map<string,number>();
   private queue = Promise.resolve();
-  constructor(client:AguaClient,info:Info) {this.client=client; this.info=info;}
-  private address() {return {id_device:this.info.id_device,id_product:this.info.id_product};}
+  constructor(client:StoveTransport,info:Info) {this.client=client; this.info=info;}
   private async loadRegisters() {
-    const result = await this.client.request('/deviceGetRegistersMap',{...this.address(),last_update:'2018-06-03T08:59:54.043'});
-    const map = result?.device_registers_map?.registers_map?.find((item:{id:Id}) => String(item.id)===String(this.info.id_registers_map));
-    if (!Array.isArray(map?.registers) || !map.registers.length) throw Error('Matching register map not found');
-    this.registers = new Map(map.registers.filter((r:Register) => typeof r.reg_key==='string' && Number.isInteger(r.mask) && Number.isInteger(r.offset))
+    const registers = await this.client.getRegisters(this.info);
+    this.registers = new Map(registers.filter((r:Register) => typeof r.reg_key==='string' && Number.isInteger(r.mask) && Number.isInteger(r.offset))
       .map((r:Register) => [r.reg_key.toLowerCase(),r]));
     if (!this.registers.size) throw Error('Register map contains no valid registers');
   }
@@ -39,8 +38,7 @@ export class Stove {
   }
   private async read() {
     if (!this.registers.size) await this.loadRegisters();
-    const response = await this.client.request('/deviceGetBufferReading',{...this.address(),BufferId:1});
-    const result = await this.client.job(response?.idRequest);
+    const result = await this.client.readBuffer(this.info);
     if (!Array.isArray(result.Items) || !Array.isArray(result.Values) || result.Items.length !== result.Values.length) throw Error('Invalid stove readings');
     const raw = new Map(result.Items.map((offset:Id,i:number) => [Number(offset),result.Values[i]]));
     const next = new Map<string,number>();
@@ -123,9 +121,8 @@ export class Stove {
     const raw=evaluateFormula(reg.formula_inverse,value);
     if (!Number.isInteger(raw) || raw<0 || raw>255 || (raw & reg.mask)!==raw) throw Error('Unsupported register encoding');
     if (key!=='status_managed_get' && this.getValue(key)===value) return;
-    const result=await this.client.request('/deviceRequestWriting',{...this.address(),Protocol:'RWMSmaster',
+    const answer=await this.client.writeRegisters(this.info,{Protocol:'RWMSmaster',
       BitData:[8],Endianess:['L'],Items:[reg.offset],Masks:[reg.mask],Values:[raw]});
-    const answer=await this.client.job(result?.idRequest);
     if (!Object.hasOwn(answer,'Cmd')) throw Error('Stove did not acknowledge the write');
   }
 }
