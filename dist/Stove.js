@@ -29,7 +29,7 @@ class Stove {
                 }
                 catch (error) {
                     const transient = error instanceof Error &&
-                        /Stove request|HTTP (?:408|429|5\d\d)\b|fetch failed|timeout|timed out/i.test(error.message);
+                        /Stove request|HTTP (?:408|429|5\d\d)\b|fetch failed|Invalid stove readings|timeout|timed out/i.test(error.message);
                     if (!transient || attempt >= 2)
                         throw error;
                     await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 5000));
