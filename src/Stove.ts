@@ -39,7 +39,12 @@ export class Stove {
   private async read() {
     if (!this.registers.size) await this.loadRegisters();
     const result = await this.client.readBuffer(this.info);
-    if (!Array.isArray(result.Items) || !Array.isArray(result.Values) || result.Items.length !== result.Values.length) throw Error('Invalid stove readings');
+    if (!Array.isArray(result.Items) || !Array.isArray(result.Values) || result.Items.length !== result.Values.length) {
+      const items = Array.isArray(result.Items) ? result.Items.length : typeof result.Items;
+      const values = Array.isArray(result.Values) ? result.Values.length : typeof result.Values;
+      const fields = ['Cmd', 'NackErrCode', 'pl', 'items', 'values'].filter(key => Object.hasOwn(result, key));
+      throw Error(`Invalid stove readings (Items=${items}, Values=${values}, markers=${fields.join(',') || 'none'})`);
+    }
     const raw = new Map(result.Items.map((offset:Id,i:number) => [Number(offset),result.Values[i]]));
     const next = new Map<string,number>();
     for (const [key,r] of this.registers) {
