@@ -46,7 +46,11 @@ class Stove {
       const items = Array.isArray(result.Items) ? result.Items.length : typeof result.Items;
       const values = Array.isArray(result.Values) ? result.Values.length : typeof result.Values;
       const fields = ['Cmd', 'NackErrCode', 'pl', 'items', 'values'].filter(key => Object.hasOwn(result, key));
-      throw Error(`Invalid stove readings (Items=${items}, Values=${values}, markers=${fields.join(',') || 'none'})`);
+      const code = result.NackErrCode;
+      const nack = typeof code === 'number' && Number.isFinite(code) ||
+        typeof code === 'string' && /^(?:-?\d{1,10}|0x[\da-f]{1,8})$/i.test(code)
+        ? String(code) : 'unavailable';
+      throw Error(`Invalid stove readings (NackErrCode=${nack}, Items=${items}, Values=${values}, markers=${fields.join(',') || 'none'})`);
     }
         const raw = new Map(result.Items.map((offset, i) => [Number(offset), result.Values[i]]));
         const next = new Map();
