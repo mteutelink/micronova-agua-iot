@@ -33,7 +33,7 @@ class BluetoothTransport {
                 let length;
                 try {
                     length = await Promise.race([ready, new Promise((_, reject) => {
-                            timer = setTimeout(() => reject(Error('Bluetooth response timed out')), 5000);
+                            timer = setTimeout(() => reject(Error('Bluetooth response timed out for ' + payload.Cmd)), 5000);
                         })]);
                 }
                 finally {
