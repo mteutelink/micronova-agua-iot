@@ -29,9 +29,14 @@ export declare class BluetoothTransport {
     private session;
     private openSession;
     private buffers;
+    private readBuffers;
     readBuffer(): Promise<{
         Items: number[];
         Values: number[];
     }>;
+    readSamples(count: number, intervalMs: number): Promise<{
+        Items: number[];
+        Values: number[];
+    }[]>;
     writeRegisters(_info: Info, payload: RegisterWrite): Promise<any>;
 }

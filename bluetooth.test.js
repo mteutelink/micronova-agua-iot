@@ -73,11 +73,10 @@ function simulatedStove(rejectCommand) {
     };
   }
 
+  const transport = new BluetoothTransport(profile, connect, 'test-session');
   return {
-    stove: new Stove(
-      new BluetoothTransport(profile, connect, 'test-session'),
-      profile.info,
-    ),
+    stove: new Stove(transport, profile.info),
+    transport,
     commands,
     closes: () => closes,
   };
@@ -152,4 +151,17 @@ test('does not immediately reopen a Bluetooth session after an error', async () 
   const stove = new Stove(transport, profile.info);
   await assert.rejects(stove.refresh(), /Bluetooth connect timeout/);
   assert.equal(attempts, 1);
+});
+
+test('samples twice within one authenticated Bluetooth session', async () => {
+  const {transport, commands, closes} = simulatedStove();
+  const results = await transport.readSamples(2, 1000);
+  assert.equal(results.length, 2);
+  assert.deepEqual(commands, [
+    'Identity',
+    'GetBufferId',
+    'GetBufferReading',
+    'GetBufferReading',
+  ]);
+  assert.equal(closes(), 1);
 });

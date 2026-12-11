@@ -135,23 +135,55 @@ export class BluetoothTransport {
     return ids as number[];
   }
 
+  private async readBuffers(
+    exchange: (payload: Record<string, unknown>) => Promise<any>,
+    ids: number[],
+  ) {
+    const Items: number[] = [],
+      Values: number[] = [];
+    for (const id of ids) {
+      const reply = await exchange({Cmd: 'GetBufferReading', BufferId: id});
+      if (
+        !Array.isArray(reply.Items) ||
+        !Array.isArray(reply.Values) ||
+        reply.Items.length !== reply.Values.length
+      )
+        throw Error('Invalid Bluetooth buffer');
+      Items.push(...reply.Items);
+      Values.push(...reply.Values);
+    }
+    if (!Items.length) throw Error('No Bluetooth readings');
+    return {Items, Values};
+  }
+
   async readBuffer() {
+    return this.session(async exchange =>
+      this.readBuffers(exchange, await this.buffers(exchange)),
+    );
+  }
+
+  async readSamples(count: number, intervalMs: number) {
+    if (
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > 10 ||
+      !Number.isInteger(intervalMs) ||
+      intervalMs < 1000 ||
+      intervalMs > 60000
+    ) {
+      throw RangeError(
+        'Bluetooth sampling requires 1–10 readings and an interval of 1000–60000 ms',
+      );
+    }
     return this.session(async exchange => {
-      const Items: number[] = [],
-        Values: number[] = [];
-      for (const id of await this.buffers(exchange)) {
-        const reply = await exchange({Cmd: 'GetBufferReading', BufferId: id});
-        if (
-          !Array.isArray(reply.Items) ||
-          !Array.isArray(reply.Values) ||
-          reply.Items.length !== reply.Values.length
-        )
-          throw Error('Invalid Bluetooth buffer');
-        Items.push(...reply.Items);
-        Values.push(...reply.Values);
+      const ids = await this.buffers(exchange);
+      const samples = [];
+      for (let index = 0; index < count; index++) {
+        if (index)
+          await new Promise(resolve => setTimeout(resolve, intervalMs));
+        samples.push(await this.readBuffers(exchange, ids));
       }
-      if (!Items.length) throw Error('No Bluetooth readings');
-      return {Items, Values};
+      return samples;
     });
   }
 

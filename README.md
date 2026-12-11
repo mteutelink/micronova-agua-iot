@@ -35,3 +35,5 @@ Use `client.bluetoothProfile(stove.info)` during initial cloud setup and persist
 Run `npm run format` to format TypeScript and JavaScript, check declaration spacing and rebuild `dist`. Run `npm run format:check` to verify formatting and `npm test` to test the build.
 
 `BluetoothTransport` manages the Micronova session, and `bluetoothFrame` encodes and decodes the wire format. The caller supplies the platform-specific Bluetooth link.
+
+For a controlled offline test, call `BluetoothTransport.readSamples(count, intervalMs)` with a previously saved profile. This authenticates once, discovers the buffers once, takes 1–10 read-only samples over the same connection, and then closes it. No cloud requests are made during this operation.
