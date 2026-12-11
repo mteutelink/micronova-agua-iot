@@ -5,7 +5,7 @@ import type {Id, Info, Register} from './types';
 type StoveTransport = Pick<
   AguaClient,
   'getRegisters' | 'readBuffer' | 'writeRegisters'
->;
+> & {retryRead?: boolean};
 
 export class Stove {
   readonly info: Info;
@@ -55,7 +55,8 @@ export class Stove {
             /Stove request|HTTP (?:408|429|5\d\d)\b|fetch failed|Invalid stove readings|timeout|timed out/i.test(
               error.message,
             );
-          if (!transient || attempt >= 2) throw error;
+          if (this.client.retryRead === false || !transient || attempt >= 2)
+            throw error;
           await new Promise(resolve =>
             setTimeout(resolve, (attempt + 1) * 5000),
           );

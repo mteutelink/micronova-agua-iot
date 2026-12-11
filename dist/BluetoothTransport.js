@@ -2,10 +2,12 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BluetoothTransport = void 0;
 const bluetoothFrame_1 = require("./bluetoothFrame");
+const sessionQueues = new Map();
 class BluetoothTransport {
     profile;
     connect;
     sessionId;
+    retryRead = false;
     constructor(profile, connect, sessionId) {
         this.profile = profile;
         this.connect = connect;
@@ -15,6 +17,20 @@ class BluetoothTransport {
         return this.profile.registers;
     }
     async session(run) {
+        const identity = this.profile.identity.toUpperCase();
+        const previous = sessionQueues.get(identity) ?? Promise.resolve();
+        const operation = previous.then(() => this.openSession(run));
+        const tail = operation.then(() => { }, () => { });
+        sessionQueues.set(identity, tail);
+        try {
+            return await operation;
+        }
+        finally {
+            if (sessionQueues.get(identity) === tail)
+                sessionQueues.delete(identity);
+        }
+    }
+    async openSession(run) {
         const link = await this.connect();
         let notify;
         try {

@@ -24,7 +24,11 @@ export interface BluetoothLink {
   close(): Promise<void>;
 }
 
+const sessionQueues = new Map<string, Promise<void>>();
+
 export class BluetoothTransport {
+  readonly retryRead = false;
+
   constructor(
     private profile: BluetoothProfile,
     private connect: () => Promise<BluetoothLink>,
@@ -36,6 +40,26 @@ export class BluetoothTransport {
   }
 
   private async session<T>(
+    run: (
+      exchange: (payload: Record<string, unknown>) => Promise<any>,
+    ) => Promise<T>,
+  ) {
+    const identity = this.profile.identity.toUpperCase();
+    const previous = sessionQueues.get(identity) ?? Promise.resolve();
+    const operation = previous.then(() => this.openSession(run));
+    const tail = operation.then(
+      () => {},
+      () => {},
+    );
+    sessionQueues.set(identity, tail);
+    try {
+      return await operation;
+    } finally {
+      if (sessionQueues.get(identity) === tail) sessionQueues.delete(identity);
+    }
+  }
+
+  private async openSession<T>(
     run: (
       exchange: (payload: Record<string, unknown>) => Promise<any>,
     ) => Promise<T>,

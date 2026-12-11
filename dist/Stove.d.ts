@@ -1,6 +1,8 @@
 import type { AguaClient } from './AguaClient';
 import type { Info, Register } from './types';
-type StoveTransport = Pick<AguaClient, 'getRegisters' | 'readBuffer' | 'writeRegisters'>;
+type StoveTransport = Pick<AguaClient, 'getRegisters' | 'readBuffer' | 'writeRegisters'> & {
+    retryRead?: boolean;
+};
 export declare class Stove {
     readonly info: Info;
     private client;

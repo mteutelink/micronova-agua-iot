@@ -23,9 +23,11 @@ export declare class BluetoothTransport {
     private profile;
     private connect;
     private sessionId;
+    readonly retryRead = false;
     constructor(profile: BluetoothProfile, connect: () => Promise<BluetoothLink>, sessionId: string);
     getRegisters(): Promise<Register[]>;
     private session;
+    private openSession;
     private buffers;
     readBuffer(): Promise<{
         Items: number[];

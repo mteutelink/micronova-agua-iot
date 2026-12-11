@@ -105,3 +105,51 @@ test('rejects denied identity before reading and never replays a denied write', 
   );
   assert.equal(denied.closes(), 2);
 });
+
+test('serializes sessions for the same module across transport instances', async () => {
+  let open = 0;
+  let attempts = 0;
+
+  const connect = async () => {
+    attempts++;
+    assert.equal(++open, 1);
+    return {
+      async subscribe() {
+        await new Promise(resolve => setImmediate(resolve));
+        throw Error('test subscription failure');
+      },
+      async close() {
+        open--;
+      },
+    };
+  };
+
+  const first = new BluetoothTransport(profile, connect, 'first');
+  const second = new BluetoothTransport(profile, connect, 'second');
+  const results = await Promise.allSettled([
+    first.readBuffer(),
+    second.readBuffer(),
+  ]);
+  assert.equal(attempts, 2);
+  assert.equal(open, 0);
+  assert.ok(
+    results.every(
+      result => result.reason.message === 'test subscription failure',
+    ),
+  );
+});
+
+test('does not immediately reopen a Bluetooth session after an error', async () => {
+  let attempts = 0;
+  const transport = new BluetoothTransport(
+    profile,
+    async () => {
+      attempts++;
+      throw Error('Bluetooth connect timeout');
+    },
+    'one-attempt',
+  );
+  const stove = new Stove(transport, profile.info);
+  await assert.rejects(stove.refresh(), /Bluetooth connect timeout/);
+  assert.equal(attempts, 1);
+});
