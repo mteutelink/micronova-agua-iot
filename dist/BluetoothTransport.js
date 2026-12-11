@@ -35,7 +35,7 @@ class BluetoothTransport {
         let notify;
         try {
             await link.subscribe(bytes => {
-                if (bytes.length >= 2)
+                if (bytes.length === 2)
                     notify?.(bytes[0] + bytes[1] * 256);
             });
             const exchange = async (payload) => {

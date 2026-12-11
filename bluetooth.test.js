@@ -37,6 +37,7 @@ function simulatedStove(rejectCommand) {
         const part = Buffer.from(bytes);
         if (!remaining) {
           assert.equal(part.subarray(0, 4).toString(), 'JSON');
+          if (commands.length) notify(Buffer.from('{"stale":true}'));
           remaining = part.readUInt16LE(4);
           body = Buffer.alloc(0);
           return;
