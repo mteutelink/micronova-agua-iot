@@ -29,3 +29,9 @@ Set `AGUA_EMAIL`, `AGUA_PASSWORD` and `AGUA_APP_ID` in your shell, then run `npm
 ## Local Bluetooth
 
 Use `client.bluetoothProfile(stove.info)` during initial cloud setup and persist the resulting profile privately. It contains the module identity, its security code and the register map. To run offline, construct `new Stove(new BluetoothTransport(profile, connect, sessionId), profile.info)`. Provide a random session UUID and a connection factory that returns a fresh `BluetoothLink` for the specified stove. The link exposes the Navel GATT tunnel through write, read, subscribe and close. See the [Micronova BLE protocol reference](https://github.com/vincentwolsink/home_assistant_micronova_agua_iot/blob/master/docs/BLUETOOTH.md).
+
+## Development
+
+Run `npm run format` to format TypeScript and JavaScript, check declaration spacing and rebuild `dist`. Run `npm run format:check` to verify formatting and `npm test` to test the build.
+
+`BluetoothTransport` manages the Micronova session, and `bluetoothFrame` encodes and decodes the wire format. The caller supplies the platform-specific Bluetooth link.

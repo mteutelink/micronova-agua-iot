@@ -9,8 +9,10 @@ function evaluateFormula(formula, value) {
     if (tokens.join('') !== input || tokens.length > 256)
         throw Error('Unsupported formula');
     let i = 0;
-    const read = (token) => { if (tokens[i++] !== token)
-        throw Error('Invalid formula'); };
+    const read = (token) => {
+        if (tokens[i++] !== token)
+            throw Error('Invalid formula');
+    };
     function atom() {
         const token = tokens[i++];
         if (token === '#')
@@ -66,7 +68,17 @@ function evaluateFormula(formula, value) {
             return a;
         i++;
         const b = sum();
-        return Number(op === '<' ? a < b : op === '>' ? a > b : op === '<=' ? a <= b : op === '>=' ? a >= b : op === '==' ? a === b : a !== b);
+        return Number(op === '<'
+            ? a < b
+            : op === '>'
+                ? a > b
+                : op === '<='
+                    ? a <= b
+                    : op === '>='
+                        ? a >= b
+                        : op === '=='
+                            ? a === b
+                            : a !== b);
     }
     const result = expression();
     if (i !== tokens.length || !Number.isFinite(result))

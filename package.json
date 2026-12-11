@@ -11,7 +11,10 @@
   "scripts": {
     "test": "node --test",
     "build": "node build.cjs",
-    "inspect": "./scripts/inspect"
+    "inspect": "./scripts/inspect",
+    "format": "npm exec --yes --package=prettier@3.6.2 -- prettier --write \"src/**/*.ts\" \"scripts/**/*.ts\" \"*.js\" \"*.cjs\" && node scripts/declaration-spacing.cjs --write src scripts build.cjs test.js bluetooth.test.js && npm run build",
+    "format:check": "npm exec --yes --package=prettier@3.6.2 -- prettier --check \"src/**/*.ts\" \"scripts/**/*.ts\" \"*.js\" \"*.cjs\" && node scripts/declaration-spacing.cjs --check src scripts build.cjs test.js bluetooth.test.js",
+    "lint:style": "node scripts/declaration-spacing.cjs --check src scripts build.cjs test.js bluetooth.test.js"
   },
   "types": "dist/index.d.ts",
   "devDependencies": {
